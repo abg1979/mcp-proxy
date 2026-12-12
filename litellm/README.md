@@ -9,12 +9,12 @@ The request path is: coding CLI → LiteLLM on port `1982` → GitHub Copilot.
 
 | Client | Client base URL | Request endpoint | Example gateway model alias |
 | --- | --- | --- | --- |
-| Claude Code | `http://localhost:1982` | `/v1/messages` | `claude-sonnet-4.6` |
+| Claude Code | `http://localhost:1982` | `/v1/messages` | `claude-sonnet-5.5` |
 | OpenAI Codex | `http://localhost:1982/v1` | `/v1/responses` | `gpt-5.3-codex` |
 
 Use the exact `model_name` from `config.yaml` in client requests. For example,
-send `claude-sonnet-4.6`, not Anthropic's `claude-sonnet-4-6` or LiteLLM's internal
-`github_copilot/claude-sonnet-4.6`. The gateway adds the provider prefix.
+send `claude-sonnet-5.5`, not a dashed model ID or LiteLLM's internal
+`github_copilot/claude-sonnet-5.5`. The gateway adds the provider prefix.
 
 ## Prerequisites
 
@@ -38,6 +38,9 @@ JSON request bodies to stdin to avoid native-argument quoting differences
 between PowerShell versions.
 
 ## 1. Authenticate GitHub Copilot and start the gateway
+
+`docker compose up` and `mcp.ps1` do not prompt for a device code. Run the
+one-off login command below in your terminal before starting the gateway.
 
 Choose a gateway key and keep it out of source control. If the gateway is
 already running, use the same key it was started with.
@@ -78,11 +81,10 @@ after them. PowerShell versions before 7.5 remove environment variables assigned
 an empty string, so Compose may warn about the unused Azure variables.
 
 The one-off container runs LiteLLM's synchronous login helper with the same
-token volume as the gateway. Open the printed GitHub verification URL, enter
-the device code promptly, and authorize the GitHub account with Copilot access.
-The token is saved in the volume before the proxy starts. Current LiteLLM
-releases cannot complete device login from proxy workers; waiting for a prompt
-in gateway logs can leave the routes unhealthy. See the
+token volume as the gateway. With no saved token, it prints a GitHub verification
+URL and device code. Enter the code promptly and authorize an account with
+Copilot access. If a token is already saved, the helper returns without
+prompting. LiteLLM proxy workers cannot complete the device login. See the
 [provider's login instructions](https://docs.litellm.ai/docs/providers/github_copilot#sign-in-before-starting-the-proxy).
 
 If the gateway was already running without a token, restart it after login:
@@ -137,7 +139,7 @@ curl --fail-with-body --silent --show-error \
   -H "Content-Type: application/json" \
   -H "anthropic-version: 2023-06-01" \
   -d '{
-    "model": "claude-sonnet-4.6",
+    "model": "claude-sonnet-5.5",
     "max_tokens": 64,
     "messages": [{"role": "user", "content": "Reply with exactly: gateway-ok"}]
   }'
@@ -147,7 +149,7 @@ PowerShell Core:
 
 ```powershell
 $body = @{
-  model = "claude-sonnet-4.6"
+  model = "claude-sonnet-5.5"
   max_tokens = 64
   messages = @(@{ role = "user"; content = "Reply with exactly: gateway-ok" })
 } | ConvertTo-Json -Depth 5
@@ -196,7 +198,17 @@ Check both routes if you plan to use both clients. Successful responses contain
 if its token is missing.
 
 Credentials persist in the `litellm-copilot-token` Docker volume and survive
-container restarts. Removing that volume, including with
+container restarts. If you already have a token volume from an older image that
+ran as root, update its ownership once before recreating the gateway. This
+keeps the existing token and lets the new image's non-root user update it:
+
+```text
+docker compose pull litellm
+docker compose run --rm --no-deps --user 0:0 --entrypoint chown litellm -R 65532:65532 /app/.cache
+docker compose up -d litellm
+```
+
+If no token was saved, repeat the login in step 1. Removing the volume, including with
 `./mcp.ps1 -Action destroy -Stack litellm -RemoveVolumes`, requires another
 GitHub login.
 
@@ -209,15 +221,15 @@ Bash/Zsh:
 ```bash
 export ANTHROPIC_BASE_URL="http://localhost:1982"
 export ANTHROPIC_AUTH_TOKEN="$LITELLM_MASTER_KEY"
-export ANTHROPIC_MODEL="claude-sonnet-4.6"
+export ANTHROPIC_MODEL="claude-sonnet-5.5"
 
 # Map Claude Code's family aliases and background model to gateway aliases.
-export ANTHROPIC_DEFAULT_SONNET_MODEL="claude-sonnet-4.6"
-export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-4.7"
-export ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-4.5"
-export ANTHROPIC_DEFAULT_FABLE_MODEL="claude-fable-5.1"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="claude-sonnet-5.5"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-5.5"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-5.5"
+export ANTHROPIC_DEFAULT_FABLE_MODEL="claude-fable-5.2"
 
-claude --model claude-sonnet-4.6
+claude --model claude-sonnet-5.5
 ```
 
 PowerShell Core:
@@ -225,15 +237,15 @@ PowerShell Core:
 ```powershell
 $env:ANTHROPIC_BASE_URL = "http://localhost:1982"
 $env:ANTHROPIC_AUTH_TOKEN = $env:LITELLM_MASTER_KEY
-$env:ANTHROPIC_MODEL = "claude-sonnet-4.6"
+$env:ANTHROPIC_MODEL = "claude-sonnet-5.5"
 
 # Map Claude Code's family aliases and background model to gateway aliases.
-$env:ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-4.6"
-$env:ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-4.7"
-$env:ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-4.5"
-$env:ANTHROPIC_DEFAULT_FABLE_MODEL = "claude-fable-5.1"
+$env:ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-5.5"
+$env:ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-5.5"
+$env:ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-5.5"
+$env:ANTHROPIC_DEFAULT_FABLE_MODEL = "claude-fable-5.2"
 
-claude --model claude-sonnet-4.6
+claude --model claude-sonnet-5.5
 ```
 
 `ANTHROPIC_AUTH_TOKEN` sends the LiteLLM key as an `Authorization: Bearer`
@@ -245,14 +257,14 @@ that use Haiku. Change a mapping if your Copilot account does not offer its mode
 Inside Claude Code, run `/status` and confirm the base URL and auth token source.
 Send `Reply with exactly: gateway-ok`. You can switch with `/model sonnet`,
 `/model opus`, or `/model haiku`, or use an explicit configured Claude alias such
-as `/model claude-sonnet-5.5`. Newer models can require a newer Claude Code
+as `/model claude-opus-5.5`. Newer models can require a newer Claude Code
 version; Sonnet 5.5 requires v2.1.284 or later, and Opus 5.5 requires v2.1.280 or
 later. Use Claude models for Claude Code.
 
 For a noninteractive connection check:
 
 ```bash
-claude --model claude-sonnet-4.6 -p "Reply with exactly: gateway-ok"
+claude --model claude-sonnet-5.5 -p "Reply with exactly: gateway-ok"
 ```
 
 ### Persist Claude Code settings
@@ -266,11 +278,11 @@ On Windows, this is `.claude\settings.json` under `$HOME`.
 {
   "env": {
     "ANTHROPIC_BASE_URL": "http://localhost:1982",
-    "ANTHROPIC_MODEL": "claude-sonnet-4.6",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-4.6",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-4.7",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-4.5",
-    "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5.1"
+    "ANTHROPIC_MODEL": "claude-sonnet-5.5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5.5",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5.5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5.5",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5.2"
   }
 }
 ```
@@ -388,12 +400,10 @@ PowerShell Core (in the same configured terminal):
 codex --model gpt-5.3-codex
 ```
 
-Choose a GPT alias with `model_info.mode: responses` in `config.yaml` and
-Copilot access for your account. `gpt-5-mini` is the configured GPT exception
-without that mode; use a Responses route for this setup. Model capabilities also
-depend on the metadata available to your Codex version. An unknown alias can
-run with fallback metadata; upgrading alone does not teach Codex all gateway
-aliases.
+Choose an alias with `model_info.mode: responses` in `config.yaml` that your
+Copilot account can access. Model capabilities also depend on the metadata
+available to your Codex version. An unknown alias can run with fallback
+metadata; upgrading alone does not teach Codex all gateway aliases.
 
 ### Discover gateway models in Codex
 
@@ -453,7 +463,7 @@ directly to the gateway. Configure it with:
 | Provider type | OpenAI-compatible (or custom OpenAI endpoint) |
 | Base URL | `http://localhost:1982/v1` |
 | API key | The value of `LITELLM_MASTER_KEY` |
-| Model | An exact Copilot alias from `config.yaml`, such as `claude-sonnet-4.6` |
+| Model | An exact Copilot alias from `config.yaml`, such as `claude-sonnet-5.5` |
 | API format | Chat Completions |
 
 For example, with an OpenAI-compatible client that uses Chat Completions:
@@ -466,7 +476,7 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-4.6",
+    "model": "claude-sonnet-5.5",
     "messages": [{"role": "user", "content": "Reply with exactly: gateway-ok"}]
   }'
 ```
@@ -475,7 +485,7 @@ PowerShell Core:
 
 ```powershell
 $body = @{
-  model = "claude-sonnet-4.6"
+  model = "claude-sonnet-5.5"
   messages = @(@{ role = "user"; content = "Reply with exactly: gateway-ok" })
 } | ConvertTo-Json -Depth 5
 
@@ -487,7 +497,7 @@ $body | curl --fail-with-body --silent --show-error `
 ```
 
 Use the alias exactly as it appears in `config.yaml`; do not add the
-`github_copilot/` provider prefix. GPT aliases with
+`github_copilot/` provider prefix. Aliases with
 `model_info.mode: responses` require a client that supports the OpenAI
 Responses API and the `/v1/responses` endpoint; they will not work with a
 Chat Completions-only client. See the
@@ -539,6 +549,7 @@ Any Exa credentials are separate from `LITELLM_MASTER_KEY`.
 | Connection refused | Check `docker compose ps` and `docker compose logs litellm`; use host port `1982`. |
 | LiteLLM returns `401` | The client key must match the running gateway's `LITELLM_MASTER_KEY`. Export it in the terminal that launches the client. |
 | GitHub token is missing, or there are no healthy deployments | Run the synchronous login helper in step 1, then restart LiteLLM. The proxy workers cannot perform the initial device login. |
+| `Remote model cost map was not installed` | LiteLLM fell back to the pricing and context-window metadata bundled in the image. This warning is separate from GitHub device login. To skip the remote fetch, set `LITELLM_LOCAL_MODEL_COST_MAP=True` in Compose's `.env` or your shell and run `docker compose up -d litellm` to apply it. This uses the bundled metadata until you update the image or unset the option and recreate the container. |
 | Unknown model or model access denied | Check the exact alias in `config.yaml` and your GitHub account's Copilot model access. `/v1/models` alone does not check access. |
 | Claude Code requests a dashed Anthropic model ID | Set the `ANTHROPIC_DEFAULT_*_MODEL` mappings above to the gateway's exact aliases. |
 | Claude Code shows the wrong provider or credential | Check `/status`, conflicting settings-file `env` values, `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, and any enabled `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, or `CLAUDE_CODE_USE_FOUNDRY` variables. |
@@ -556,6 +567,7 @@ does not verify which route served the request.
 
 ## References
 
+- [GitHub Copilot supported models and retirement history](https://docs.github.com/en/copilot/reference/ai-models/supported-models)
 - [LiteLLM GitHub Copilot provider](https://docs.litellm.ai/docs/providers/github_copilot)
 - [LiteLLM Codex CLI setup](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli)
 - [Claude Code gateway connection](https://code.claude.com/docs/en/llm-gateway-connect)

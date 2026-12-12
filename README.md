@@ -112,8 +112,9 @@ and local state.
 
 The configuration is stored in [`litellm/config.yaml`](litellm/config.yaml) and
 defines GitHub Copilot routes for GPT, Claude, Gemini, MAI, Kimi, and Grok models.
-GPT routes use the Responses API except `gpt-5-mini`. See the configuration for
-the complete model alias list.
+Routes with `model_info.mode: responses` use the Responses API. See the
+configuration for the complete model alias list; Copilot access depends on
+your plan and organization policies.
 
 Azure Foundry routes are available as `model-router`, `Kimi-K2.6`,
 `azure-gpt-5.6-luna`, `azure-gpt-5.6-sol`, `azure-gpt-5.6-terra`,

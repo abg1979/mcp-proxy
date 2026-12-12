@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Persist GitHub Copilot device credentials with LiteLLM's non-root Docker image.
 - Normalize upstream empty `200 OK` responses to JSON-RPC notifications to
   `202 Accepted` through an always-active njs filter,
   fixing Codex's EOF parsing failure during MCP initialization.
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added an option to use LiteLLM's bundled model cost map without fetching updates.
 - Added PowerShell Core examples and hosted Exa MCP setup commands to the LiteLLM Copilot client guide.
 - Documented using GitHub Copilot-backed LiteLLM models with dedicated `CODEX_HOME`, OpenAI-compatible clients, and Exa MCP as a web-search workaround.
 - Added `mcp.ps1` stack selection, start/stop/destroy actions, help output, and opt-in volume removal, with isolated lifecycle tests.
@@ -32,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Refreshed LiteLLM's GitHub Copilot model aliases, removed retired models, and updated the Claude Code examples.
 - Split Adobe and Splunk gateways into `adobe/docker-compose.yml`, leaving LiteLLM as the default stack; lifecycle commands now work from any directory and stop on command failures.
 - Load only the selected stack's 1Password credentials when starting; stopping and destroying stacks no longer require 1Password access.
 - Explicitly configured an empty LiteLLM trusted-proxy range list.

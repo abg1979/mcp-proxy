@@ -6,9 +6,11 @@ services:
       - "1982:4000"
     volumes:
       - ./litellm/config.yaml:/app/config.yaml:ro
-      - litellm-copilot-token:/root/.config/litellm
+      - litellm-copilot-token:/app/.cache
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set}
+      LITELLM_LOCAL_MODEL_COST_MAP: ${LITELLM_LOCAL_MODEL_COST_MAP:-False}
+      GITHUB_COPILOT_TOKEN_DIR: /app/.cache/github_copilot
       AZURE_FOUNDRY_API_BASE: ${AZURE_FOUNDRY_API_BASE}
       AZURE_FOUNDRY_API_KEY: ${AZURE_FOUNDRY_API_KEY}
       AZURE_FOUNDRY_OPENAI_API_BASE: ${AZURE_FOUNDRY_API_BASE}/openai/v1

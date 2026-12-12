@@ -1,23 +1,7 @@
 model_list:
-  - model_name: gpt-5-mini
-    litellm_params:
-      model: github_copilot/gpt-5-mini
-
   - model_name: gpt-5.3-codex
     litellm_params:
       model: github_copilot/gpt-5.3-codex
-    model_info:
-      mode: responses
-
-  - model_name: gpt-5.4
-    litellm_params:
-      model: github_copilot/gpt-5.4
-    model_info:
-      mode: responses
-
-  - model_name: gpt-5.4-mini
-    litellm_params:
-      model: github_copilot/gpt-5.4-mini
     model_info:
       mode: responses
 
@@ -27,21 +11,9 @@ model_list:
     model_info:
       mode: responses
 
-  - model_name: gpt-5.5
-    litellm_params:
-      model: github_copilot/gpt-5.5
-    model_info:
-      mode: responses
-
   - model_name: gpt-5.6-luna
     litellm_params:
       model: github_copilot/gpt-5.6-luna
-    model_info:
-      mode: responses
-
-  - model_name: gpt-5.6-terra
-    litellm_params:
-      model: github_copilot/gpt-5.6-terra
     model_info:
       mode: responses
 
@@ -75,13 +47,37 @@ model_list:
     model_info:
       mode: responses
 
+  - model_name: gpt-6.1-terra
+    litellm_params:
+      model: github_copilot/gpt-6.1-terra
+    model_info:
+      mode: responses
+
+  - model_name: gpt-6.2-astra
+    litellm_params:
+      model: github_copilot/gpt-6.2-astra
+    model_info:
+      mode: responses
+
+  - model_name: gpt-6.2-sol
+    litellm_params:
+      model: github_copilot/gpt-6.2-sol
+    model_info:
+      mode: responses
+
+  - model_name: gpt-6.3-astra
+    litellm_params:
+      model: github_copilot/gpt-6.3-astra
+    model_info:
+      mode: responses
+
   - model_name: claude-haiku-4.5
     litellm_params:
       model: github_copilot/claude-haiku-4.5
 
-  - model_name: claude-sonnet-4.6
+  - model_name: claude-haiku-5.5
     litellm_params:
-      model: github_copilot/claude-sonnet-4.6
+      model: github_copilot/claude-haiku-5.5
 
   - model_name: claude-sonnet-5
     litellm_params:
@@ -90,18 +86,6 @@ model_list:
   - model_name: claude-sonnet-5.5
     litellm_params:
       model: github_copilot/claude-sonnet-5.5
-
-  - model_name: claude-opus-4.7
-    litellm_params:
-      model: github_copilot/claude-opus-4.7
-
-  - model_name: claude-opus-4.8
-    litellm_params:
-      model: github_copilot/claude-opus-4.8
-
-  - model_name: claude-opus-5
-    litellm_params:
-      model: github_copilot/claude-opus-5
 
   - model_name: claude-opus-5.5
     litellm_params:
@@ -115,29 +99,47 @@ model_list:
     litellm_params:
       model: github_copilot/claude-fable-5.1
 
-  - model_name: gemini-3.5-flash
+  - model_name: claude-fable-5.2
     litellm_params:
-      model: github_copilot/gemini-3.5-flash
-
-  - model_name: gemini-3.6-flash
-    litellm_params:
-      model: github_copilot/gemini-3.6-flash
-
-  - model_name: gemini-3.7-flash
-    litellm_params:
-      model: github_copilot/gemini-3.7-flash
+      model: github_copilot/claude-fable-5.2
 
   - model_name: gemini-3.8-flash
     litellm_params:
       model: github_copilot/gemini-3.8-flash
 
+  - model_name: gemini-4-argon
+    litellm_params:
+      model: github_copilot/gemini-4-argon
+
+  - model_name: gemini-4-carbon
+    litellm_params:
+      model: github_copilot/gemini-4-carbon
+
+  - model_name: gemini-4-hydrogen
+    litellm_params:
+      model: github_copilot/gemini-4-hydrogen
+
+  - model_name: gemini-4-neon
+    litellm_params:
+      model: github_copilot/gemini-4-neon
+
   - model_name: mai-code-1.1-flash
     litellm_params:
       model: github_copilot/mai-code-1.1-flash
+    model_info:
+      mode: responses
 
-  - model_name: kimi-k2.7-code
+  - model_name: mai-code-2
     litellm_params:
-      model: github_copilot/kimi-k2.7-code
+      model: github_copilot/mai-code-2
+    model_info:
+      mode: responses
+
+  - model_name: mai-code-2-flash
+    litellm_params:
+      model: github_copilot/mai-code-2-flash
+    model_info:
+      mode: responses
 
   - model_name: kimi-k3
     litellm_params:
@@ -154,6 +156,8 @@ model_list:
   - model_name: grok-4.7
     litellm_params:
       model: github_copilot/grok-4.7
+    model_info:
+      mode: responses
 
   - model_name: model-router
     litellm_params:
