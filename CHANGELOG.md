@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added PowerShell Core examples and hosted Exa MCP setup commands to the LiteLLM Copilot client guide.
 - Documented using GitHub Copilot-backed LiteLLM models with dedicated `CODEX_HOME`, OpenAI-compatible clients, and Exa MCP as a web-search workaround.
 - Added `mcp.ps1` stack selection, start/stop/destroy actions, help output, and opt-in volume removal, with isolated lifecycle tests.
 - Expanded GitHub Copilot LiteLLM routes with additional GPT, Claude, Gemini, MAI, Kimi, and Grok models; new GPT routes use the Responses API except GPT-5 Mini.

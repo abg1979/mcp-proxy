@@ -18,7 +18,7 @@ send `claude-sonnet-4.6`, not Anthropic's `claude-sonnet-4-6` or LiteLLM's inter
 
 ## Prerequisites
 
-- Docker with Docker Compose, plus `curl` for the connection checks.
+- Docker with Docker Compose.
 - Claude Code and/or OpenAI Codex CLI installed.
 - A GitHub account with Copilot access and permission to use the selected models.
 - The gateway's `LITELLM_MASTER_KEY`, which authenticates clients to LiteLLM.
@@ -28,13 +28,21 @@ need an Anthropic API key, OpenAI API key, or Azure credentials for these routes
 Model availability and usage limits depend on your Copilot account and
 organization policies; a configured alias alone does not establish access.
 
-The shell examples below use Bash or Zsh. Run Compose commands from the
-repository root. Run the coding clients from the project you want to work on.
+The shell examples below include Bash/Zsh and PowerShell Core (`pwsh`, version
+7 or later). Single-line `docker compose` and `claude` commands work in either
+shell. Run Compose commands from the repository root. Run the coding clients
+from the project you want to work on.
+
+The connection checks assume `curl` is already installed. PowerShell Core pipes
+JSON request bodies to stdin to avoid native-argument quoting differences
+between PowerShell versions.
 
 ## 1. Authenticate GitHub Copilot and start the gateway
 
 Choose a gateway key and keep it out of source control. If the gateway is
 already running, use the same key it was started with.
+
+Bash/Zsh:
 
 ```bash
 export LITELLM_MASTER_KEY="<your-gateway-key>"
@@ -49,6 +57,25 @@ docker compose run --rm --no-deps --entrypoint python litellm \
 
 docker compose up -d litellm
 ```
+
+PowerShell Core:
+
+```powershell
+$env:LITELLM_MASTER_KEY = "<your-gateway-key>"
+
+# These Azure variables are unused when connecting through Copilot only.
+$env:AZURE_FOUNDRY_API_BASE = ""
+$env:AZURE_FOUNDRY_API_KEY = ""
+
+docker compose run --rm --no-deps --entrypoint python litellm `
+  -c 'from litellm.llms.github_copilot.authenticator import Authenticator; Authenticator().get_access_token()'
+
+docker compose up -d litellm
+```
+
+PowerShell backticks continue commands onto the next line; do not put spaces
+after them. PowerShell versions before 7.5 remove environment variables assigned
+an empty string, so Compose may warn about the unused Azure variables.
 
 The one-off container runs LiteLLM's synchronous login helper with the same
 token volume as the gateway. Open the printed GitHub verification URL, enter
@@ -66,7 +93,8 @@ docker compose restart litellm
 
 The host port is `1982`; port `4000` is internal to the container. If you use
 another terminal for the following checks, export the same
-`LITELLM_MASTER_KEY` there first.
+`LITELLM_MASTER_KEY` there first (`$env:LITELLM_MASTER_KEY = "<your-gateway-key>"`
+in PowerShell Core).
 
 If you already use [mcp.ps1](../README.md#compose-stack-script), you can start the
 gateway with that instead, after completing the login helper. The script loads
@@ -78,10 +106,20 @@ script.
 
 List the gateway's configured model aliases:
 
+Bash/Zsh:
+
 ```bash
 curl --fail-with-body --silent --show-error \
   http://localhost:1982/v1/models \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
+```
+
+PowerShell Core:
+
+```powershell
+curl --fail-with-body --silent --show-error `
+  http://localhost:1982/v1/models `
+  -H "Authorization: Bearer $env:LITELLM_MASTER_KEY"
 ```
 
 This lists configured routes, including routes outside Copilot, and does not
@@ -89,6 +127,8 @@ validate GitHub access. Select a Copilot alias from `config.yaml`; avoid
 `azure-*`, `model-router`, and `Kimi-K2.6` for this guide.
 
 For Claude Code, check the Anthropic Messages route:
+
+Bash/Zsh:
 
 ```bash
 curl --fail-with-body --silent --show-error \
@@ -103,7 +143,26 @@ curl --fail-with-body --silent --show-error \
   }'
 ```
 
+PowerShell Core:
+
+```powershell
+$body = @{
+  model = "claude-sonnet-4.6"
+  max_tokens = 64
+  messages = @(@{ role = "user"; content = "Reply with exactly: gateway-ok" })
+} | ConvertTo-Json -Depth 5
+
+$body | curl --fail-with-body --silent --show-error `
+  http://localhost:1982/v1/messages `
+  -H "Authorization: Bearer $env:LITELLM_MASTER_KEY" `
+  -H "Content-Type: application/json" `
+  -H "anthropic-version: 2023-06-01" `
+  --data-binary '@-'
+```
+
 For Codex, check the Responses route:
+
+Bash/Zsh:
 
 ```bash
 curl --fail-with-body --silent --show-error \
@@ -114,6 +173,21 @@ curl --fail-with-body --silent --show-error \
     "model": "gpt-5.3-codex",
     "input": "Reply with exactly: gateway-ok"
   }'
+```
+
+PowerShell Core:
+
+```powershell
+$body = @{
+  model = "gpt-5.3-codex"
+  input = "Reply with exactly: gateway-ok"
+} | ConvertTo-Json
+
+$body | curl --fail-with-body --silent --show-error `
+  http://localhost:1982/v1/responses `
+  -H "Authorization: Bearer $env:LITELLM_MASTER_KEY" `
+  -H "Content-Type: application/json" `
+  --data-binary '@-'
 ```
 
 Check both routes if you plan to use both clients. Successful responses contain
@@ -130,6 +204,8 @@ GitHub login.
 
 In the terminal where you will run Claude Code:
 
+Bash/Zsh:
+
 ```bash
 export ANTHROPIC_BASE_URL="http://localhost:1982"
 export ANTHROPIC_AUTH_TOKEN="$LITELLM_MASTER_KEY"
@@ -140,6 +216,22 @@ export ANTHROPIC_DEFAULT_SONNET_MODEL="claude-sonnet-4.6"
 export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-4.7"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-4.5"
 export ANTHROPIC_DEFAULT_FABLE_MODEL="claude-fable-5.1"
+
+claude --model claude-sonnet-4.6
+```
+
+PowerShell Core:
+
+```powershell
+$env:ANTHROPIC_BASE_URL = "http://localhost:1982"
+$env:ANTHROPIC_AUTH_TOKEN = $env:LITELLM_MASTER_KEY
+$env:ANTHROPIC_MODEL = "claude-sonnet-4.6"
+
+# Map Claude Code's family aliases and background model to gateway aliases.
+$env:ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-4.6"
+$env:ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-4.7"
+$env:ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-4.5"
+$env:ANTHROPIC_DEFAULT_FABLE_MODEL = "claude-fable-5.1"
 
 claude --model claude-sonnet-4.6
 ```
@@ -168,6 +260,8 @@ claude --model claude-sonnet-4.6 -p "Reply with exactly: gateway-ok"
 To persist routing and model mappings, merge this into your user-level
 `~/.claude/settings.json`, preserving existing settings:
 
+On Windows, this is `.claude\settings.json` under `$HOME`.
+
 ```json
 {
   "env": {
@@ -182,9 +276,10 @@ To persist routing and model mappings, merge this into your user-level
 ```
 
 Keep supplying `ANTHROPIC_AUTH_TOKEN` in the launching shell or through your
-secret manager. JSON does not expand `$LITELLM_MASTER_KEY`: do not put that
-literal string in the file as a credential. Settings-file `env` values take
-precedence over shell exports, so update them too when changing routes or models.
+secret manager. JSON does not expand `$LITELLM_MASTER_KEY` or
+`$env:LITELLM_MASTER_KEY`: do not put either literal string in the file as a
+credential. Settings-file `env` values take precedence over shell environment
+variables, so update them too when changing routes or models.
 
 ## 4. Configure OpenAI Codex
 
@@ -194,12 +289,22 @@ as the directory for configuration and local state, including file-based auth,
 logs, sessions, and skills. It defaults to `~/.codex`, and a custom directory
 must exist before Codex starts.
 
+Bash/Zsh:
+
 ```bash
 mkdir -p "$HOME/.codex-copilot"
 ```
 
+PowerShell Core:
+
+```powershell
+New-Item -ItemType Directory -Path (Join-Path $HOME ".codex-copilot") -Force |
+  Out-Null
+```
+
 Create `~/.codex-copilot/config.toml` with the following contents. If you
 already created a dedicated home, use that path throughout these instructions.
+On Windows, this is `.codex-copilot\config.toml` under `$HOME`.
 Keep top-level keys before the first table and avoid duplicate keys or tables.
 The provider settings follow the
 [OpenAI gateway guide](https://developers.openai.com/codex/enterprise/connect-to-a-gateway/)
@@ -229,29 +334,58 @@ requests and the default service tier.
 
 Export the same key used to start LiteLLM in the terminal that launches Codex:
 
+Bash/Zsh:
+
 ```bash
 export LITELLM_MASTER_KEY="<your-gateway-key>"
 CODEX_HOME="$HOME/.codex-copilot" codex
 ```
 
+PowerShell Core:
+
+```powershell
+$env:LITELLM_MASTER_KEY = "<your-gateway-key>"
+$env:CODEX_HOME = Join-Path $HOME ".codex-copilot"
+codex
+```
+
 Set `CODEX_HOME` for every gateway invocation. The inline assignment above
-selects the dedicated home for that command. A plain `codex` command uses the
-home selected by your existing environment, which may load a different
-configuration.
+in Bash/Zsh selects the dedicated home for that command. PowerShell's
+`$env:CODEX_HOME` assignment applies to subsequent commands in the same terminal.
+A plain `codex` command uses the home selected by your existing environment,
+which may load a different configuration. To return to your usual home in
+PowerShell, restore the previous `$env:CODEX_HOME` value, or use
+`Remove-Item Env:CODEX_HOME` if it was previously unset.
 
 Run `/status` and confirm the model is `gpt-6.1-sol` and the provider is
 `litellm`. Send `Reply with exactly: gateway-ok`. For a noninteractive
 check, run this from a Git repository:
+
+Bash/Zsh:
 
 ```bash
 CODEX_HOME="$HOME/.codex-copilot" \
   codex exec "Reply with exactly: gateway-ok"
 ```
 
+PowerShell Core (with `$env:CODEX_HOME` and the key set as above):
+
+```powershell
+codex exec "Reply with exactly: gateway-ok"
+```
+
 To select another configured Copilot GPT Responses model:
+
+Bash/Zsh:
 
 ```bash
 CODEX_HOME="$HOME/.codex-copilot" codex --model gpt-5.3-codex
+```
+
+PowerShell Core (in the same configured terminal):
+
+```powershell
+codex --model gpt-5.3-codex
 ```
 
 Choose a GPT alias with `model_info.mode: responses` in `config.yaml` and
@@ -281,10 +415,20 @@ select only aliases backed by `github_copilot/` in `config.yaml` for this guide.
 
 To check the gateway's catalog support:
 
+Bash/Zsh:
+
 ```bash
 curl --fail-with-body --silent --show-error \
   'http://localhost:1982/v1/models?client_version=0.159.3' \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
+```
+
+PowerShell Core:
+
+```powershell
+curl --fail-with-body --silent --show-error `
+  'http://localhost:1982/v1/models?client_version=0.159.3' `
+  -H "Authorization: Bearer $env:LITELLM_MASTER_KEY"
 ```
 
 Expect a top-level `models` field. A `data` field indicates the ordinary OpenAI
@@ -314,6 +458,8 @@ directly to the gateway. Configure it with:
 
 For example, with an OpenAI-compatible client that uses Chat Completions:
 
+Bash/Zsh:
+
 ```bash
 curl --fail-with-body --silent --show-error \
   http://localhost:1982/v1/chat/completions \
@@ -323,6 +469,21 @@ curl --fail-with-body --silent --show-error \
     "model": "claude-sonnet-4.6",
     "messages": [{"role": "user", "content": "Reply with exactly: gateway-ok"}]
   }'
+```
+
+PowerShell Core:
+
+```powershell
+$body = @{
+  model = "claude-sonnet-4.6"
+  messages = @(@{ role = "user"; content = "Reply with exactly: gateway-ok" })
+} | ConvertTo-Json -Depth 5
+
+$body | curl --fail-with-body --silent --show-error `
+  http://localhost:1982/v1/chat/completions `
+  -H "Authorization: Bearer $env:LITELLM_MASTER_KEY" `
+  -H "Content-Type: application/json" `
+  --data-binary '@-'
 ```
 
 Use the alias exactly as it appears in `config.yaml`; do not add the
@@ -340,11 +501,36 @@ The gateway proxies model API requests; it does not provide the web-search
 tools built into Claude Code or Codex CLI. Those clients' native web search
 does not work for sessions using models through this LiteLLM gateway.
 
-For web search, configure a separate MCP server in the client. Exa is the
-recommended option: see the [Exa MCP server documentation](https://docs.exa.ai/mcp)
-for setup instructions, then add it to Claude Code or Codex as an MCP server.
-The MCP server connects to the client independently of LiteLLM; its Exa
-credentials are separate from `LITELLM_MASTER_KEY`.
+### Add Exa MCP for web search
+
+Connect the hosted [Exa MCP server](https://docs.exa.ai/reference/exa-mcp)
+directly to the client, independently of LiteLLM.
+
+Claude Code (Bash/Zsh or PowerShell Core; available across your projects):
+
+```text
+claude mcp add --transport http --scope user exa https://mcp.exa.ai/mcp
+```
+
+For Codex, add it to the dedicated `CODEX_HOME` configured above.
+
+Bash/Zsh:
+
+```bash
+CODEX_HOME="$HOME/.codex-copilot" codex mcp add exa --url https://mcp.exa.ai/mcp
+```
+
+PowerShell Core:
+
+```powershell
+$env:CODEX_HOME = Join-Path $HOME ".codex-copilot"
+codex mcp add exa --url https://mcp.exa.ai/mcp
+```
+
+Restart the client and run `/mcp` to confirm Exa is connected, then ask it to
+use Exa to search the web. The hosted server supports anonymous searches with
+rate limits; see Exa's documentation for authentication and higher limits.
+Any Exa credentials are separate from `LITELLM_MASTER_KEY`.
 
 ## Troubleshooting
 
