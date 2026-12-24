@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added Mise configuration for Python 3.14, a project virtual environment, and the local `.bin` directory on `PATH`.
 - Added an option to use LiteLLM's bundled model cost map without fetching updates.
 - Added PowerShell Core examples and hosted Exa MCP setup commands to the LiteLLM Copilot client guide.
 - Documented using GitHub Copilot-backed LiteLLM models with dedicated `CODEX_HOME`, OpenAI-compatible clients, and Exa MCP as a web-search workaround.

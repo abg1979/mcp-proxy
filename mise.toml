@@ -2,4 +2,11 @@
 # supports arbitrary env vars so mise can be used like direnv/dotenv
 PROJECT_NAME = "{{ config_root | basename }}"
 AZURE_CONFIG_DIR="{{ config_root }}/.azure"
+# create a python venv in the project root and activates it
+_.python.venv = { path = ".venv", create = true }
+# add the .bin to the path
+_.path = ['{{config_root}}/.bin']
+
+[tools]
+python = "3.14"
 
